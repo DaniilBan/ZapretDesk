@@ -1,6 +1,9 @@
 """UI regressions: isolated stores and fake processes; never starts network tools."""
 import os
-os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+import sys
+# Windows needs its native platform plugin to discover installed system fonts.
+# Offscreen remains the default only for headless non-Windows test hosts.
+os.environ.setdefault('QT_QPA_PLATFORM', 'windows' if sys.platform == 'win32' else 'offscreen')
 import tempfile
 import time
 import unittest
@@ -176,7 +179,9 @@ class UIRegression(unittest.TestCase):
             for stack in (self.w.stack, self.w.tg.stack):
                 scroll = stack.currentWidget()
                 if isinstance(scroll, QScrollArea):
-                    self.assertEqual(scroll.horizontalScrollBar().maximum(), 0)
+                    self.assertEqual(scroll.horizontalScrollBar().maximum(), 0,
+                        f'page={i}, module={"zapret" if stack is self.w.stack else "telegram"}, '
+                        f'platform={self.app.platformName()}, font={self.app.font().family()}')
 
     def test_help_retains_module_states_and_keyboard_navigation(self):
         self.engine.active = True
@@ -190,7 +195,8 @@ class UIRegression(unittest.TestCase):
         for index in range(4):
             self.w.help.tabs.setCurrentIndex(index)
             self.app.processEvents()
-            self.assertEqual(self.w.help.tabs.currentWidget().horizontalScrollBar().maximum(), 0)
+            self.assertEqual(self.w.help.tabs.currentWidget().horizontalScrollBar().maximum(), 0,
+                f'help tab={index}, platform={self.app.platformName()}, font={self.app.font().family()}')
 
     def test_onboarding_completion_and_resume(self):
         self.w.open_onboarding()

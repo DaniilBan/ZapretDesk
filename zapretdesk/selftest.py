@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 def run(output):
-    os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
+    os.environ.setdefault('QT_QPA_PLATFORM', 'windows' if sys.platform == 'win32' else 'offscreen')
     from PySide6.QtWidgets import QApplication
     from .ui import Window
     from .windows import Engine

@@ -16,6 +16,9 @@ if errorlevel 1 goto failed
 if errorlevel 1 goto failed
 "%ZAPRET_BUILD_PY%" scripts\collect_licenses.py
 if errorlevel 1 goto failed
+rem Use the same native fonts/platform as the Windows application.
+set "QT_QPA_PLATFORM=windows"
+set "PYTHONUTF8=1"
 "%ZAPRET_BUILD_PY%" -m unittest discover -s tests
 if errorlevel 1 goto failed
 "%ZAPRET_BUILD_PY%" -m PyInstaller --noconfirm --clean --windowed --onedir --uac-admin --name ZapretDesk --hidden-import win32timezone --icon "assets\app.ico" --add-data "assets:assets" --add-data "release-channel.json:." --add-data "LICENSE:." --add-data "PRIVACY.md:." --add-data "THIRD-PARTY-NOTICES.md:." --add-data "TELEGRAM.md:." --add-data "licenses:licenses" main.py
