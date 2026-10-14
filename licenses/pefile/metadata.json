@@ -1,0 +1,11 @@
+{
+  "name": "pefile",
+  "version": "2024.8.26",
+  "license": "MIT",
+  "sources": [
+    "https://github.com/erocarrera/pefile"
+  ],
+  "license_files": [
+    "pefile-2024.8.26.dist-info__LICENSE"
+  ]
+}

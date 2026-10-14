@@ -1,0 +1,6 @@
+PySide6>=6.8,<7
+requests>=2.32,<3
+websocket-client>=1.8,<2
+psutil>=6.1,<8
+cryptography>=44,<50
+pywin32>=308; sys_platform == 'win32'

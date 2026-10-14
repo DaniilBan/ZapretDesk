@@ -1,0 +1,13 @@
+{
+  "name": "idna",
+  "version": "3.20",
+  "license": "BSD-3-Clause",
+  "sources": [
+    "Changelog, https://github.com/kjd/idna/blob/master/HISTORY.md",
+    "Issue tracker, https://github.com/kjd/idna/issues",
+    "Source, https://github.com/kjd/idna"
+  ],
+  "license_files": [
+    "idna-3.20.dist-info__licenses__LICENSE.md"
+  ]
+}

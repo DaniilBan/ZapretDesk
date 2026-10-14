@@ -1,0 +1,14 @@
+.....................................................ERROR:root:Operation failed
+Traceback (most recent call last):
+  File "/workspace/scratch/9d97a9851ffd/ZapretDesk/zapretdesk/ui.py", line 128, in run
+    self.result.emit(self.fn(self.cancel, self.message.emit))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/9d97a9851ffd/ZapretDesk/tests/test_ui.py", line 110, in failure
+    raise RuntimeError('Проверка прервана')
+RuntimeError: Проверка прервана
+
+.............
+----------------------------------------------------------------------
+Ran 66 tests in 4.382s
+
+OK

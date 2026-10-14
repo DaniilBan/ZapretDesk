@@ -1,0 +1,11 @@
+{
+  "name": "pywin32-ctypes",
+  "version": "0.2.3",
+  "license": "BSD-3-Clause",
+  "sources": [
+    "https://github.com/enthought/pywin32-ctypes"
+  ],
+  "license_files": [
+    "pywin32_ctypes-0.2.3.dist-info__LICENSE.txt"
+  ]
+}

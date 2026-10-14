@@ -1,0 +1,40 @@
+name: Windows build and offline smoke
+on:
+  workflow_dispatch:
+  push:
+    paths: ['**.py', '**.bat', '**.iss', 'requirements-lock.txt', 'release-channel.json', '.github/workflows/windows-build.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Create build environment
+        shell: pwsh
+        run: python -m venv .venv
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+      - name: Build and test
+        shell: cmd
+        run: Build-Installer.bat --no-pause
+      - name: Offline installation smoke
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem installer-output/ZapretDesk-Setup-*-x64.exe | Select-Object -First 1
+          ./scripts/windows_smoke.ps1 -Installer $setup.FullName
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-build-and-qa
+          path: |
+            installer-output/
+            qa-results/
+          if-no-files-found: warn
+# Deliberately no release publication and no network-tool execution on the runner.

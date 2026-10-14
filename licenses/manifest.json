@@ -1,0 +1,366 @@
+[
+  {
+    "name": "altgraph",
+    "version": "0.17.5",
+    "license": "MIT",
+    "sources": [
+      "Documentation, https://altgraph.readthedocs.io/en/latest/",
+      "Issue tracker, https://github.com/ronaldoussoren/altgraph/issues",
+      "Repository, https://github.com/ronaldoussoren/altgraph"
+    ],
+    "license_files": [
+      "altgraph-0.17.5.dist-info__LICENSE"
+    ]
+  },
+  {
+    "name": "certifi",
+    "version": "2026.7.22",
+    "license": "MPL-2.0",
+    "sources": [
+      "Source, https://github.com/certifi/python-certifi"
+    ],
+    "license_files": [
+      "certifi-2026.7.22.dist-info__licenses__LICENSE"
+    ]
+  },
+  {
+    "name": "cffi",
+    "version": "2.1.1",
+    "license": "MIT-0",
+    "sources": [
+      "Documentation, https://cffi.readthedocs.io/",
+      "Changelog, https://cffi.readthedocs.io/en/latest/whatsnew.html",
+      "Download, https://github.com/python-cffi/cffi/releases",
+      "Contact, https://groups.google.com/forum/#!forum/python-cffi",
+      "Source Code, https://github.com/python-cffi/cffi",
+      "Issue Tracker, https://github.com/python-cffi/cffi/issues"
+    ],
+    "license_files": [
+      "cffi-2.1.1.dist-info__licenses__LICENSE"
+    ]
+  },
+  {
+    "name": "charset-normalizer",
+    "version": "3.5.2",
+    "license": "MIT",
+    "sources": [
+      "Changelog, https://github.com/jawah/charset_normalizer/blob/master/CHANGELOG.md",
+      "Documentation, https://charset-normalizer.readthedocs.io/",
+      "Code, https://github.com/jawah/charset_normalizer",
+      "Issue tracker, https://github.com/jawah/charset_normalizer/issues"
+    ],
+    "license_files": [
+      "charset_normalizer-3.5.2.dist-info__licenses__LICENSE"
+    ]
+  },
+  {
+    "name": "cryptography",
+    "version": "49.0.0",
+    "license": "Apache-2.0 OR BSD-3-Clause",
+    "sources": [
+      "changelog, https://cryptography.io/en/latest/changelog/",
+      "documentation, https://cryptography.io/",
+      "homepage, https://github.com/pyca/cryptography",
+      "issues, https://github.com/pyca/cryptography/issues",
+      "source, https://github.com/pyca/cryptography/"
+    ],
+    "license_files": [
+      "cryptography-49.0.0.dist-info__licenses__LICENSE",
+      "cryptography-49.0.0.dist-info__licenses__LICENSE.APACHE",
+      "cryptography-49.0.0.dist-info__licenses__LICENSE.BSD"
+    ]
+  },
+  {
+    "name": "idna",
+    "version": "3.20",
+    "license": "BSD-3-Clause",
+    "sources": [
+      "Changelog, https://github.com/kjd/idna/blob/master/HISTORY.md",
+      "Issue tracker, https://github.com/kjd/idna/issues",
+      "Source, https://github.com/kjd/idna"
+    ],
+    "license_files": [
+      "idna-3.20.dist-info__licenses__LICENSE.md"
+    ]
+  },
+  {
+    "name": "packaging",
+    "version": "26.3",
+    "license": "Apache-2.0 OR BSD-2-Clause",
+    "sources": [
+      "Documentation, https://packaging.pypa.io/",
+      "Source, https://github.com/pypa/packaging"
+    ],
+    "license_files": [
+      "packaging-26.3.dist-info__licenses__LICENSE",
+      "packaging-26.3.dist-info__licenses__LICENSE.APACHE",
+      "packaging-26.3.dist-info__licenses__LICENSE.BSD",
+      "packaging__licenses____init__.py",
+      "packaging__licenses____pycache______init__.cpython-314.pyc",
+      "packaging__licenses____pycache_____spdx.cpython-314.pyc",
+      "packaging__licenses___spdx.py"
+    ]
+  },
+  {
+    "name": "pefile",
+    "version": "2024.8.26",
+    "license": "MIT",
+    "sources": [
+      "https://github.com/erocarrera/pefile"
+    ],
+    "license_files": [
+      "pefile-2024.8.26.dist-info__LICENSE"
+    ]
+  },
+  {
+    "name": "psutil",
+    "version": "7.2.2",
+    "license": "BSD-3-Clause",
+    "sources": [
+      "https://github.com/giampaolo/psutil"
+    ],
+    "license_files": [
+      "psutil-7.2.2.dist-info__LICENSE"
+    ]
+  },
+  {
+    "name": "pycparser",
+    "version": "3.11",
+    "license": "BSD-3-Clause",
+    "sources": [
+      "Homepage, https://github.com/eliben/pycparser"
+    ],
+    "license_files": [
+      "pycparser-3.11.dist-info__licenses__LICENSE"
+    ]
+  },
+  {
+    "name": "pyinstaller",
+    "version": "6.22.3",
+    "license": "GPLv2-or-later with a special exception which allows to use PyInstaller to build and distribute non-free programs (including commercial ones)",
+    "sources": [
+      "Homepage, https://pyinstaller.org",
+      "Documentation, https://pyinstaller.org",
+      "Source Code, https://github.com/pyinstaller/pyinstaller",
+      "Release Notes, https://pyinstaller.org/en/stable/CHANGES.html"
+    ],
+    "license_files": [
+      "pyinstaller-6.22.3.dist-info__licenses__COPYING.txt"
+    ]
+  },
+  {
+    "name": "pyinstaller-hooks-contrib",
+    "version": "2026.8",
+    "license": null,
+    "sources": [
+      "https://github.com/pyinstaller/pyinstaller-hooks-contrib"
+    ],
+    "license_files": [
+      "pyinstaller_hooks_contrib-2026.8.dist-info__licenses__LICENSE"
+    ]
+  },
+  {
+    "name": "PySide6",
+    "version": "6.12.0",
+    "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "sources": [
+      "Homepage, https://pyside.org",
+      "Documentation, https://doc.qt.io/qtforpython",
+      "Repository, https://code.qt.io/cgit/pyside/pyside-setup.git/",
+      "Changelog, https://code.qt.io/cgit/pyside/pyside-setup.git/tree/doc/changelogs",
+      "Tracker, https://qt-project.atlassian.net/browse/PYSIDE"
+    ],
+    "license_files": [
+      "pyside6-6.12.0.dist-info__licenses__LicenseRef-Qt-Commercial.txt"
+    ]
+  },
+  {
+    "name": "PySide6_Addons",
+    "version": "6.12.0",
+    "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "sources": [
+      "Homepage, https://pyside.org",
+      "Documentation, https://doc.qt.io/qtforpython",
+      "Repository, https://code.qt.io/cgit/pyside/pyside-setup.git/",
+      "Changelog, https://code.qt.io/cgit/pyside/pyside-setup.git/tree/doc/changelogs",
+      "Tracker, https://qt-project.atlassian.net/browse/PYSIDE"
+    ],
+    "license_files": [
+      "pyside6_addons-6.12.0.dist-info__licenses__LicenseRef-Qt-Commercial.txt"
+    ]
+  },
+  {
+    "name": "PySide6_Essentials",
+    "version": "6.12.0",
+    "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "sources": [
+      "Homepage, https://pyside.org",
+      "Documentation, https://doc.qt.io/qtforpython",
+      "Repository, https://code.qt.io/cgit/pyside/pyside-setup.git/",
+      "Changelog, https://code.qt.io/cgit/pyside/pyside-setup.git/tree/doc/changelogs",
+      "Tracker, https://qt-project.atlassian.net/browse/PYSIDE"
+    ],
+    "license_files": [
+      "pyside6_essentials-6.12.0.dist-info__licenses__LicenseRef-Qt-Commercial.txt"
+    ]
+  },
+  {
+    "name": "PySide6_Pdf",
+    "version": "6.12.0.140",
+    "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "sources": [
+      "Homepage, https://pyside.org",
+      "Documentation, https://doc.qt.io/qtforpython",
+      "Repository, https://code.qt.io/cgit/pyside/pyside-setup.git/",
+      "Changelog, https://code.qt.io/cgit/pyside/pyside-setup.git/tree/doc/changelogs",
+      "Tracker, https://qt-project.atlassian.net/browse/PYSIDE"
+    ],
+    "license_files": [
+      "pyside6_pdf-6.12.0.140.dist-info__licenses__LicenseRef-Qt-Commercial.txt"
+    ]
+  },
+  {
+    "name": "PySide6_WebEngine",
+    "version": "6.12.0.140",
+    "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "sources": [
+      "Homepage, https://pyside.org",
+      "Documentation, https://doc.qt.io/qtforpython",
+      "Repository, https://code.qt.io/cgit/pyside/pyside-setup.git/",
+      "Changelog, https://code.qt.io/cgit/pyside/pyside-setup.git/tree/doc/changelogs",
+      "Tracker, https://qt-project.atlassian.net/browse/PYSIDE"
+    ],
+    "license_files": [
+      "pyside6_webengine-6.12.0.140.dist-info__licenses__LicenseRef-Qt-Commercial.txt"
+    ]
+  },
+  {
+    "name": "pywin32",
+    "version": "312",
+    "license": "PSF",
+    "sources": [
+      "Homepage, https://github.com/mhammond/pywin32",
+      "Changes, https://github.com/mhammond/pywin32/blob/main/CHANGES.md",
+      "Docs, https://mhammond.github.io/pywin32/",
+      "Bugs, https://github.com/mhammond/pywin32/issues",
+      "Support Requests, https://github.com/mhammond/pywin32/discussions",
+      "Mailing List, https://mail.python.org/mailman/listinfo/python-win32"
+    ],
+    "license_files": [
+      "adodbapi__license.txt",
+      "pythonwin__License.txt",
+      "pythonwin__pywin__idle__LICENSE.txt",
+      "pywin32-312.dist-info__licenses__adodbapi__license.txt",
+      "pywin32-312.dist-info__licenses__com__License.txt",
+      "pywin32-312.dist-info__licenses__com__win32comext__mapi__src__MAPIStubLibrary__LICENSE",
+      "pywin32-312.dist-info__licenses__isapi__README.txt",
+      "pywin32-312.dist-info__licenses__pythonwin__License.txt",
+      "pywin32-312.dist-info__licenses__pythonwin__Scintilla__License.txt",
+      "pywin32-312.dist-info__licenses__pythonwin__pywin__idle__LICENSE.txt",
+      "pywin32-312.dist-info__licenses__win32__License.txt",
+      "win32__License.txt",
+      "win32com__License.txt",
+      "win32comext__License.txt",
+      "win32comext__mapi__NOTICE.md"
+    ]
+  },
+  {
+    "name": "pywin32-ctypes",
+    "version": "0.2.3",
+    "license": "BSD-3-Clause",
+    "sources": [
+      "https://github.com/enthought/pywin32-ctypes"
+    ],
+    "license_files": [
+      "pywin32_ctypes-0.2.3.dist-info__LICENSE.txt"
+    ]
+  },
+  {
+    "name": "requests",
+    "version": "2.34.2",
+    "license": "Apache-2.0",
+    "sources": [
+      "Documentation, https://requests.readthedocs.io",
+      "Source, https://github.com/psf/requests"
+    ],
+    "license_files": [
+      "requests-2.34.2.dist-info__licenses__LICENSE",
+      "requests-2.34.2.dist-info__licenses__NOTICE"
+    ]
+  },
+  {
+    "name": "setuptools",
+    "version": "84.0.0",
+    "license": "MIT",
+    "sources": [
+      "Source, https://github.com/pypa/setuptools",
+      "Documentation, https://setuptools.pypa.io/",
+      "Changelog, https://setuptools.pypa.io/en/stable/history.html"
+    ],
+    "license_files": [
+      "setuptools-84.0.0.dist-info__licenses__LICENSE",
+      "setuptools___vendor__autocommand-2.2.2.dist-info__LICENSE",
+      "setuptools___vendor__backports.tarfile-1.2.0.dist-info__LICENSE",
+      "setuptools___vendor__importlib_metadata-8.7.1.dist-info__licenses__LICENSE",
+      "setuptools___vendor__jaraco.text-4.0.0.dist-info__LICENSE",
+      "setuptools___vendor__jaraco_context-6.1.0.dist-info__licenses__LICENSE",
+      "setuptools___vendor__jaraco_functools-4.4.0.dist-info__licenses__LICENSE",
+      "setuptools___vendor__more_itertools-10.8.0.dist-info__licenses__LICENSE",
+      "setuptools___vendor__packaging-26.0.dist-info__licenses__LICENSE",
+      "setuptools___vendor__packaging-26.0.dist-info__licenses__LICENSE.APACHE",
+      "setuptools___vendor__packaging-26.0.dist-info__licenses__LICENSE.BSD",
+      "setuptools___vendor__packaging__licenses____init__.py",
+      "setuptools___vendor__packaging__licenses____pycache______init__.cpython-314.pyc",
+      "setuptools___vendor__packaging__licenses____pycache_____spdx.cpython-314.pyc",
+      "setuptools___vendor__packaging__licenses___spdx.py",
+      "setuptools___vendor__platformdirs-4.4.0.dist-info__licenses__LICENSE",
+      "setuptools___vendor__tomli-2.4.0.dist-info__licenses__LICENSE",
+      "setuptools___vendor__wheel-0.46.3.dist-info__licenses__LICENSE.txt",
+      "setuptools___vendor__zipp-3.23.0.dist-info__licenses__LICENSE",
+      "setuptools__config__NOTICE",
+      "setuptools__config___validate_pyproject__NOTICE"
+    ]
+  },
+  {
+    "name": "shiboken6",
+    "version": "6.12.0",
+    "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "sources": [
+      "Homepage, https://pyside.org",
+      "Documentation, https://doc.qt.io/qtforpython",
+      "Repository, https://code.qt.io/cgit/pyside/pyside-setup.git/",
+      "Changelog, https://code.qt.io/cgit/pyside/pyside-setup.git/tree/doc/changelogs",
+      "Tracker, https://qt-project.atlassian.net/browse/PYSIDE"
+    ],
+    "license_files": [
+      "shiboken6-6.12.0.dist-info__licenses__LicenseRef-Qt-Commercial.txt"
+    ]
+  },
+  {
+    "name": "urllib3",
+    "version": "2.8.0",
+    "license": "MIT",
+    "sources": [
+      "Changelog, https://github.com/urllib3/urllib3/blob/main/CHANGES.rst",
+      "Documentation, https://urllib3.readthedocs.io",
+      "Code, https://github.com/urllib3/urllib3",
+      "Issue tracker, https://github.com/urllib3/urllib3/issues",
+      "Security policy, https://urllib3.readthedocs.io/en/latest/security.html"
+    ],
+    "license_files": [
+      "urllib3-2.8.0.dist-info__licenses__LICENSE.txt"
+    ]
+  },
+  {
+    "name": "websocket-client",
+    "version": "1.9.2",
+    "license": "Apache-2.0",
+    "sources": [
+      "Documentation, https://websocket-client.readthedocs.io/",
+      "Source, https://github.com/websocket-client/websocket-client/"
+    ],
+    "license_files": [
+      "websocket_client-1.9.2.dist-info__licenses__LICENSE"
+    ]
+  }
+]

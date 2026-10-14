@@ -1,0 +1,13 @@
+{
+  "name": "requests",
+  "version": "2.34.2",
+  "license": "Apache-2.0",
+  "sources": [
+    "Documentation, https://requests.readthedocs.io",
+    "Source, https://github.com/psf/requests"
+  ],
+  "license_files": [
+    "requests-2.34.2.dist-info__licenses__LICENSE",
+    "requests-2.34.2.dist-info__licenses__NOTICE"
+  ]
+}

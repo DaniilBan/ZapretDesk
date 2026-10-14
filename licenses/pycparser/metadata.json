@@ -1,0 +1,11 @@
+{
+  "name": "pycparser",
+  "version": "3.11",
+  "license": "BSD-3-Clause",
+  "sources": [
+    "Homepage, https://github.com/eliben/pycparser"
+  ],
+  "license_files": [
+    "pycparser-3.11.dist-info__licenses__LICENSE"
+  ]
+}

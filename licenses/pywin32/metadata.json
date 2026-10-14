@@ -1,0 +1,30 @@
+{
+  "name": "pywin32",
+  "version": "312",
+  "license": "PSF",
+  "sources": [
+    "Homepage, https://github.com/mhammond/pywin32",
+    "Changes, https://github.com/mhammond/pywin32/blob/main/CHANGES.md",
+    "Docs, https://mhammond.github.io/pywin32/",
+    "Bugs, https://github.com/mhammond/pywin32/issues",
+    "Support Requests, https://github.com/mhammond/pywin32/discussions",
+    "Mailing List, https://mail.python.org/mailman/listinfo/python-win32"
+  ],
+  "license_files": [
+    "adodbapi__license.txt",
+    "pythonwin__License.txt",
+    "pythonwin__pywin__idle__LICENSE.txt",
+    "pywin32-312.dist-info__licenses__adodbapi__license.txt",
+    "pywin32-312.dist-info__licenses__com__License.txt",
+    "pywin32-312.dist-info__licenses__com__win32comext__mapi__src__MAPIStubLibrary__LICENSE",
+    "pywin32-312.dist-info__licenses__isapi__README.txt",
+    "pywin32-312.dist-info__licenses__pythonwin__License.txt",
+    "pywin32-312.dist-info__licenses__pythonwin__Scintilla__License.txt",
+    "pywin32-312.dist-info__licenses__pythonwin__pywin__idle__LICENSE.txt",
+    "pywin32-312.dist-info__licenses__win32__License.txt",
+    "win32__License.txt",
+    "win32com__License.txt",
+    "win32comext__License.txt",
+    "win32comext__mapi__NOTICE.md"
+  ]
+}
