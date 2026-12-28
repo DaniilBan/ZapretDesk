@@ -33,7 +33,7 @@ class TgPanel(QWidget):
         self.pending = None
         self.offered = ''
         self.opts_path = self.store.base / 'settings.json'
-        self.opts = dict(auto_connect=False, auto_repair=True, check_updates=True, dc=2)
+        self.opts = dict(auto_connect=False, auto_repair=True, resume_after_sleep=True, check_updates=True, dc=2)
         try:
             saved = json.loads(self.opts_path.read_text('utf-8'))
             self.opts.update({k:v for k,v in saved.items()
@@ -167,10 +167,12 @@ class TgPanel(QWidget):
         p = self.page('Настройки TgWsProxy','Автозапуск самого Zapret Desk включается на вкладке zapret.')
         c = card(p)
         for name,text in [('auto_connect','Включать TgWsProxy при запуске Zapret Desk'),
-                          ('auto_repair','Подбирать профиль после двух фоновых сбоев'),
+                          ('auto_repair','Мягкое автовосстановление'),
+                          ('resume_after_sleep','Восстанавливать после сна'),
                           ('check_updates','Проверять обновления TgWsProxy')]:
             box = SettingRow(text, {'auto_connect': 'Запускать прокси с сохранённым профилем.',
-                'auto_repair': 'Проверка каждые 90 секунд. Подбор — не чаще раза в 10 минут.',
+                'auto_repair': 'После двух сбоев — проверка Интернета и один перезапуск текущего профиля.',
+                'resume_after_sleep': 'Проверять ранее включённый прокси через 15 секунд после пробуждения.',
                 'check_updates': 'При запуске приложения и каждые 6 часов.'}[name])
             box.setChecked(self.opts[name])
             box.toggled.connect(lambda v,k=name:self.set_opt(k,v))
@@ -270,6 +272,13 @@ class TgPanel(QWidget):
             except (ValueError,OSError,TypeError):
                 self.endpoint.setText('Проверьте config.json в папке TgWsProxy')
 
+        if hasattr(self.window(), 'recovery'):
+            caption = self.window().recovery.caption('telegram')
+            if caption:
+                self.status.setText('Прокси на паузе')
+                self.connection_hint.setText(caption + '. Отменить возврат можно в трее.')
+                self.power.setText('Включить сейчас')
+
     def run(self,title,fn,result=None,quiet=False,cancellable=True):
         if self.worker or self.preview or (getattr(self.window(),"help",None) and self.window().help.worker):
             return
@@ -328,6 +337,8 @@ class TgPanel(QWidget):
         self.worker.start()
 
     def cancel(self):
+        if hasattr(self.window(), 'recovery'):
+            self.window().recovery.intent('telegram', False)
         if self.worker:
             self.worker.cancel.set()
             self.cancel_btn.setEnabled(False)
@@ -360,18 +371,16 @@ class TgPanel(QWidget):
         self.log(f'{p.detail} · {p.ms} мс · {time.strftime("%H:%M")}')
 
     def toggle(self):
-        if self.worker:
+        if self.worker or self.window().help.worker:
             return
+        self.window().recovery.intent('telegram', not self.engine.running())
         if self.engine.running():
             self.run('Останавливаем TgWsProxy…',lambda c,l:self.engine.stop(),cancellable=False)
         else:
             dc = self.opts['dc']
-            repair = self.opts['auto_repair']
             def work(cancel,log):
                 self.engine.start(self.store.current,cancel)
                 result = tg_probe(self.store.config(),cancel,dc)
-                if not result.ok and repair:
-                    return self.controller(log).search(cancel,dc)
                 return result
             self.run('Запускаем TgWsProxy…',work,self.show_probe)
 
@@ -379,25 +388,29 @@ class TgPanel(QWidget):
         dc = self.opts['dc']
         def done(result):
             self.show_probe(result)
-            self.failures = 0 if result.ok else self.failures+1
-            if (not result.ok and self.engine.running() and self.opts['auto_repair']
-                and (not background or self.failures >= 2 and time.monotonic()-self.last_repair >= 600)):
-                self.failures = 0
-                self.search()
+            if background:
+                self.window().recovery.observe('telegram', result.ok and self.engine.running())
         self.run('Проверяем MTProto через локальный прокси…',
                  lambda c,l:tg_probe(self.store.config(),c,dc),done,quiet=background)
 
     def search(self):
+        if self.worker or self.window().help.worker:
+            return
+        self.window().recovery.intent('telegram', True)
         self.last_repair = time.monotonic()
         dc = self.opts['dc']
         self.run('Подбираем профиль TgWsProxy…',lambda c,l:self.controller(l).search(c,dc),self.show_probe)
+        if self.worker:
+            self.worker.finished.connect(lambda: self.window().recovery.intent('telegram',False)
+                                         if not self.engine.running() else None)
 
     def monitor_tick(self):
-        if not self.worker and self.engine.running():
-            self.check(True)
+        if hasattr(self.window(), 'recovery'):
+            self.window().recovery.background('telegram')
 
     def initial(self):
-        if self.opts['auto_connect'] and (self.store.current/TG_EXE).exists():
+        if (self.opts['auto_connect'] and (self.store.current/TG_EXE).exists()
+                and not self.engine.running() and not self.window().recovery.states['telegram'].pause_until):
             self.toggle()
         self.check_update(False)
 

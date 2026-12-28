@@ -20,6 +20,9 @@ import requests
 import websocket
 
 REPO = 'Flowseal/zapret-discord-youtube'
+ENGINE_NAMES = ('winws.exe', 'winws2.exe')
+# Common Lua modules loaded by every Flowseal 2.0.0 strategy.
+ZAPRET2_MODULES = ('lua/blobs.lua', 'lua/zapret-lib.lua', 'lua/zapret-antidpi.lua')
 API = f'https://api.github.com/repos/{REPO}/releases/latest'
 MAX_DOWNLOAD = 256 * 1024 * 1024
 MAX_EXTRACT = 512 * 1024 * 1024
@@ -49,6 +52,7 @@ class Settings:
     strategy: str = ''
     auto_connect: bool = False
     auto_repair: bool = True
+    resume_after_sleep: bool = True
     check_updates: bool = True
 
     @classmethod
@@ -67,18 +71,25 @@ def strategies(root: Path):
         return [int(p) if p.isdigit() else p.casefold()
                 for p in re.split(r'(\d+)', path.name)]
     return sorted((p for p in root.glob('*.bat')
-                   if p.name.casefold().startswith('general')), key=natural)
+                   if p.name.casefold().startswith('general') and p.is_file()), key=natural)
 
 
 def validate_bundle(root: Path):
-    required = ['service.bat', 'bin/winws.exe', 'bin/WinDivert.dll']
+    required = ['service.bat', 'bin/WinDivert.dll']
+    engines = [name for name in ENGINE_NAMES if (root / 'bin' / name).is_file()]
+    if 'winws2.exe' in engines:
+        required.extend(ZAPRET2_MODULES)
     missing = [name for name in required if not (root / name).is_file()]
-    if missing or not strategies(root) or not (root / 'lists').is_dir():
-        raise ValueError('Неполный набор zapret. Нужны general*.bat, service.bat, '
-                         'bin/winws.exe, bin/WinDivert.dll и lists. '
-                         + ', '.join(missing))
-    if not list((root / 'bin').glob('*.sys')):
-        raise ValueError('В bin нет драйвера WinDivert (*.sys).')
+    if not engines:
+        missing.append('bin/winws.exe или bin/winws2.exe')
+    if not strategies(root):
+        missing.append('general*.bat')
+    if not (root / 'lists').is_dir():
+        missing.append('lists/')
+    if not any(p.is_file() for p in (root / 'bin').glob('*.sys')):
+        missing.append('драйвер WinDivert (bin/*.sys)')
+    if missing:
+        raise ValueError('Неполный набор zapret. Отсутствует: ' + ', '.join(missing) + '.')
 
 
 def safe_extract(archive: Path, dest: Path):
@@ -108,7 +119,12 @@ def safe_extract(archive: Path, dest: Path):
 
 
 def find_bundle(root: Path):
-    candidates = [p.parent for p in root.rglob('service.bat')]
+    candidates = [p.parent for p in root.rglob('service.bat') if p.is_file()]
+    if not candidates:
+        raise ValueError('Неполный набор zapret. В архиве нет service.bat.')
+    if len(candidates) == 1:
+        validate_bundle(candidates[0])
+        return candidates[0]
     valid = []
     for p in candidates:
         try:
@@ -116,8 +132,10 @@ def find_bundle(root: Path):
             valid.append(p)
         except ValueError:
             pass
-    if len(valid) != 1:
-        raise ValueError('В архиве не найден единственный полный набор zapret.')
+    if not valid:
+        raise ValueError('Неполный набор zapret. Ни одна папка с service.bat не прошла проверку.')
+    if len(valid) > 1:
+        raise ValueError('В архиве несколько наборов zapret. Импортируйте одну распакованную папку.')
     return valid[0]
 
 

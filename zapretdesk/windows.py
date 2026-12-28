@@ -12,7 +12,7 @@ import uuid
 from xml.sax.saxutils import escape
 
 import psutil
-from .core import checkpoint, validate_bundle, strategies
+from .core import ENGINE_NAMES, checkpoint, validate_bundle, strategies
 
 
 def command_for_app():
@@ -62,7 +62,7 @@ class Engine:
     def running(self):
         for pid in self.pids():
             try:
-                if psutil.Process(pid).name().lower() == 'winws.exe':
+                if psutil.Process(pid).name().lower() in ENGINE_NAMES:
                     return True
             except psutil.NoSuchProcess:
                 pass
@@ -84,7 +84,7 @@ class Engine:
                                'Remove Services перед управлением из Zapret Desk.')
         own = set(self.pids())
         for proc in psutil.process_iter(['pid', 'name']):
-            if (proc.info['name'] or '').lower() in ('winws.exe', 'winws2.exe') and proc.pid not in own:
+            if (proc.info['name'] or '').lower() in ENGINE_NAMES and proc.pid not in own:
                 raise RuntimeError('Уже работает другой экземпляр zapret. '
                                    'Остановите его перед запуском из приложения.')
 
@@ -128,7 +128,7 @@ class Engine:
                         return
                 if cancel.wait(.2):
                     checkpoint(cancel)
-            raise RuntimeError('winws.exe не запустился за 15 секунд. '
+            raise RuntimeError('Ядро zapret (winws.exe или winws2.exe) не запустилось за 15 секунд. '
                                'Проверьте набор через service.bat.')
         except Exception:
             if hp:

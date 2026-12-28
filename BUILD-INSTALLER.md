@@ -45,7 +45,7 @@ https://jrsoftware.org/isdl.php
 После успешного завершения получится:
 
 ```text
-installer-output\ZapretDesk-Setup-1.6.0-x64.exe
+installer-output\ZapretDesk-Setup-1.6.2-x64.exe
 ```
 
 **Передавайте друзьям этот один файл.** Папки с исходниками, `.venv`,
@@ -55,7 +55,7 @@ installer-output\ZapretDesk-Setup-1.6.0-x64.exe
 
 ## Что делает получатель
 
-1. Запускает `ZapretDesk-Setup-1.6.0-x64.exe` и подтверждает запрос Windows.
+1. Запускает `ZapretDesk-Setup-1.6.2-x64.exe` и подтверждает запрос Windows.
 2. Проходит мастер установки; при желании включает создание ярлыка на рабочем столе.
 3. Открывает Zapret Desk из меню «Пуск» или ярлыка.
 4. На вкладке «zapret» в разделе «Установка» устанавливает релиз либо импортирует готовую папку.

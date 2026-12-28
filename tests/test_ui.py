@@ -220,5 +220,96 @@ class UIRegression(unittest.TestCase):
         self.wait_worker(self.w.help)
 
 
+class RecoveryIntegration(unittest.TestCase):
+    setUpClass = classmethod(UIRegression.setUpClass.__func__)
+    setUp = UIRegression.setUp
+    tearDown = UIRegression.tearDown
+    wait_worker = UIRegression.wait_worker
+    def test_pause_stop_cancel_and_caption(self):
+        self.w.preview=False
+        self.engine.active=True
+        self.w.recovery.intent('zapret',True)
+        self.w.recovery.pause('zapret',5)
+        self.wait_worker(self.w)
+        self.w.refresh_state()
+        self.assertFalse(self.engine.active)
+        self.assertIn('паузе',self.w.status.text())
+        self.w.recovery.cancel_pause('zapret')
+        self.assertFalse(self.w.recovery.states['zapret'].wanted)
+        self.w.recovery.tick()
+        self.assertFalse(self.engine.active)
+
+    def test_offline_repair_never_stops_process(self):
+        self.w.preview=False;self.engine.active=True
+        state=self.w.recovery.states['zapret'];state.manual(True)
+        state.reason='repair';state.due=1
+        with patch('zapretdesk.recovery_ui.internet_available',return_value=False):
+            self.w.recovery.tick();self.wait_worker(self.w)
+        self.assertTrue(self.engine.active);self.assertEqual(self.engine.stops,0)
+        self.assertFalse(state.spent);self.assertEqual(state.reason,'repair')
+
+    def test_one_restart_without_strategy_search(self):
+        self.w.preview=False;self.engine.active=True
+        state=self.w.recovery.states['zapret'];state.manual(True)
+        state.reason='repair';state.due=1
+        def start(*args):self.engine.active=True
+        with patch('zapretdesk.recovery_ui.internet_available',return_value=True), \
+             patch.object(self.engine,'start',side_effect=start,create=True), \
+             patch('zapretdesk.recovery_ui.discord_probe',return_value=Probe(False,False,False,'fixture',1)), \
+             patch.object(self.w,'search') as search:
+            self.w.recovery.tick();self.wait_worker(self.w)
+            self.w.recovery.observe('zapret',False);self.w.recovery.tick()
+            search.assert_not_called()
+        self.assertEqual(self.engine.stops,1);self.assertTrue(state.spent)
+
+    def test_wake_healthy_does_not_restart(self):
+        self.w.preview=False;self.engine.active=True
+        state=self.w.recovery.states['zapret'];state.manual(True)
+        state.reason='wake';state.due=1
+        with patch('zapretdesk.recovery_ui.discord_probe',return_value=Probe(True,True,True,'fixture',1)):
+            self.w.recovery.tick();self.wait_worker(self.w)
+        self.assertEqual(self.engine.stops,0);self.assertFalse(state.spent)
+
+    def test_expired_pause_returns_only_its_module(self):
+        self.w.preview=False
+        state=self.w.recovery.states['zapret'];state.pause(1,5)
+        def start(*args):self.engine.active=True
+        with patch.object(self.engine,'start',side_effect=start,create=True), \
+             patch('zapretdesk.recovery_ui.discord_probe',return_value=Probe(True,True,True,'fixture',1)):
+            self.w.recovery.tick();self.wait_worker(self.w)
+        self.assertTrue(self.engine.active);self.assertFalse(self.w.tg.engine.active)
+        self.assertEqual(state.pause_until,0)
+
+    def test_telegram_pause_and_resume(self):
+        self.w.preview=False;self.w.tg.preview=False
+        self.w.tg.engine.active=True
+        self.w.recovery.intent('telegram',True)
+        self.w.recovery.pause('telegram',5)
+        self.wait_worker(self.w.tg)
+        self.assertFalse(self.w.tg.engine.active)
+        state=self.w.recovery.states['telegram'];state.due=1;state.pause_until=1
+        def start(*args):self.w.tg.engine.active=True
+        with patch.object(self.w.tg.engine,'start',side_effect=start,create=True), \
+             patch('zapretdesk.recovery_ui.tg_probe',return_value=TgProbe(True,True,'fixture',1)):
+            self.w.recovery.tick();self.wait_worker(self.w.tg)
+        self.assertTrue(self.w.tg.engine.active);self.assertFalse(self.engine.active)
+
+    def test_busy_defers_expired_pause(self):
+        self.w.preview=False
+        state=self.w.recovery.states['zapret'];state.pause(1,5)
+        with patch.object(self.w.recovery,'busy',return_value=True):
+            self.w.recovery.tick()
+        self.assertIsNone(self.w.worker);self.assertEqual(state.reason,'pause')
+
+    def test_cancel_automatic_operation_revokes_intent(self):
+        self.w.preview=False;self.engine.active=True
+        state=self.w.recovery.states['zapret'];state.manual(True);state.reason='repair';state.due=1
+        def online(cancel):
+            cancel.wait(2);checkpoint(cancel)
+        with patch('zapretdesk.recovery_ui.internet_available',side_effect=online):
+            self.w.recovery.tick();self.w.cancel_work();self.wait_worker(self.w)
+        self.assertFalse(state.wanted);self.assertEqual(self.engine.stops,0)
+
+
 if __name__ == '__main__':
     unittest.main()

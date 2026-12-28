@@ -37,4 +37,51 @@ jobs:
             installer-output/
             qa-results/
           if-no-files-found: warn
-# Deliberately no release publication and no network-tool execution on the runner.
+  publish:
+    name: Publish Zapret Desk 1.6.2
+    needs: build
+    if: >-
+      github.repository == 'DaniilBan/ZapretDesk' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      startsWith(github.event.head_commit.message, 'Release v1.6.2:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-build-and-qa
+      - name: Verify the tested Windows installer
+        working-directory: installer-output
+        run: |
+          set -euo pipefail
+          test -s ZapretDesk-Setup-1.6.2-x64.exe
+          grep -Ex '[0-9a-f]{64}  ZapretDesk-Setup-1\.6\.2-x64\.exe' <(tr -d '\r' < SHA256SUMS.txt)
+          sha256sum --check SHA256SUMS.txt
+      - name: Publish installer and checksum
+        working-directory: installer-output
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'NOTES'
+          **Windows 10 и 11 · x64** — [Скачать установщик (.exe)](https://github.com/DaniilBan/ZapretDesk/releases/download/v1.6.2/ZapretDesk-Setup-1.6.2-x64.exe)
+
+          Для установки достаточно одного EXE. Если Zapret Desk уже работает, закройте его через значок в трее и установите новую версию поверх старой. Настройки сохранятся.
+
+          ### Что изменилось с 1.6.0
+          - Исправлена ошибка «В архиве не найден единственный полный набор zapret». Поддерживаются Flowseal 2.0.0 и предыдущие наборы 1.x.
+          - При неполной установке приложение показывает, каких файлов не хватает.
+          - После сна проверяется соединение. При повторных сбоях приложение может перезапустить текущую стратегию или профиль.
+          - В трее можно поставить zapret или TgWsProxy на паузу на 5, 15 или 30 минут.
+
+          **Первый запуск:** выберите инструмент → «Установка» → «Проверить обновление / установить». Наборы скачиваются отдельно. Для Telegram после запуска прокси нажмите «Подключить Telegram».
+
+          [Инструкция](https://github.com/DaniilBan/ZapretDesk#readme) · [Сообщить об ошибке](https://github.com/DaniilBan/ZapretDesk/issues)
+          NOTES
+          gh release create v1.6.2 ZapretDesk-Setup-1.6.2-x64.exe SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Zapret Desk 1.6.2 · Поддержка zapret 2 и восстановление после сна" \
+            --notes-file notes.md
+          gh release view v1.6.2 --repo "$GITHUB_REPOSITORY" --json url,assets,isDraft,isPrerelease

@@ -233,6 +233,8 @@ class Window(QMainWindow):
         self.help = HelpPanel(self)
         self.workspace.addWidget(self.help)
         self.navigate(0)
+        from .recovery_ui import RecoveryManager
+        self.recovery = RecoveryManager(self)
         self.make_tray()
         self.refresh_bundle()
         self.refresh_state()
@@ -381,7 +383,8 @@ class Window(QMainWindow):
         self.controls.append(self.startup_box)
         for key, title, desc in [
             ('auto_connect', 'Подключаться при запуске', 'Включать zapret с сохранённой стратегией.'),
-            ('auto_repair', 'Восстанавливать соединение', 'Подбор после двух неудачных проверок; не чаще раза в 10 минут.'),
+            ('auto_repair', 'Мягкое автовосстановление', 'После двух сбоев — проверка Интернета и один перезапуск. Без автоматического подбора.'),
+            ('resume_after_sleep', 'Восстанавливать после сна', 'Проверять ранее включённый обход через 15 секунд после пробуждения.'),
             ('check_updates', 'Следить за обновлениями', 'Проверять GitHub при запуске и каждые 6 часов.')]:
             cb = SettingRow(title, desc)
             cb.setChecked(getattr(self.settings, key))
@@ -415,6 +418,14 @@ class Window(QMainWindow):
         menu.addAction('Открыть окно', self.show_window)
         self.tray_power = menu.addAction('Включить обход', self.toggle)
         self.tray_tg = menu.addAction('Включить TgWsProxy', self.tg.toggle)
+        self.pause_menus = {}
+        self.pause_cancel = {}
+        for module, title in [('zapret', 'Пауза zapret'), ('telegram', 'Пауза Telegram')]:
+            sub = menu.addMenu(title)
+            self.pause_menus[module] = sub
+            for minutes in (5, 15, 30):
+                sub.addAction(f'На {minutes} минут', lambda checked=False, m=module, n=minutes: self.recovery.pause(m,n))
+            self.pause_cancel[module] = menu.addAction('Отменить возврат: '+module, lambda checked=False,m=module:self.recovery.cancel_pause(m))
         menu.addSeparator()
         menu.addAction('Выход и остановка обхода', self.quit_app)
         self.tray.setContextMenu(menu)
@@ -503,6 +514,13 @@ class Window(QMainWindow):
         self.save()
 
     def refresh_state(self):
+        if hasattr(self, 'recovery'):
+            for name, sub in self.pause_menus.items():
+                panel = self.recovery.panel(name)
+                sub.setEnabled(panel.engine.running() and not self.recovery.busy())
+                caption = self.recovery.caption(name)
+                self.pause_cancel[name].setVisible(bool(caption))
+                self.pause_cancel[name].setText(f'{name}: {caption} · отменить возврат')
         tg_active = self.tg.engine.running()
         self.tray_tg.setText('Выключить TgWsProxy' if tg_active else 'Включить TgWsProxy')
         self.tray_tg.setEnabled(not self.tg.worker and (self.tg.store.current/'TgWsProxy_windows.exe').is_file())
@@ -519,6 +537,11 @@ class Window(QMainWindow):
                                    'Выберите стратегию и включите обход.' if self.combo.count()
                                    else 'Установите набор zapret в разделе «Установка».')
         self.power.setText('Выключить обход' if active else 'Включить обход')
+        paused = self.recovery.caption('zapret')
+        if paused:
+            self.status.setText('Обход на паузе')
+            self.status_detail.setText(paused + '. Отменить возврат можно в трее.')
+            self.power.setText('Включить сейчас')
         self.tray_power.setText(self.power.text())
         self.power.setEnabled(active or bool(self.combo.count()))
         self.power.setVisible(active or bool(self.combo.count()))
@@ -585,6 +608,7 @@ class Window(QMainWindow):
         self.worker.start()
 
     def cancel_work(self):
+        self.recovery.intent('zapret', False)
         if self.worker:
             self.worker.cancel.set()
             self.cancel_btn.setEnabled(False)
@@ -630,46 +654,45 @@ class Window(QMainWindow):
         self.log(f'{p.detail} · {p.ms} мс · {time.strftime("%H:%M")}')
 
     def toggle(self):
-        if self.worker:
+        if self.worker or self.help.worker:
             return
         if self.engine.running():
+            self.recovery.intent('zapret', False)
             self.run_work('Остановка обхода…', lambda c, log: self.engine.stop(), cancellable=False)
             return
         name = self.settings.strategy
         if not name:
             self.navigate(1)
             return
+        self.recovery.intent('zapret', True)
         def work(cancel, log):
             controller = self.controller(log)
             controller.start(name, cancel)
             result = discord_probe(cancel)
-            if not result.ok and self.settings.auto_repair:
-                log('Проверка не пройдена. Начинаем подбор…')
-                return controller.search(cancel)
             return result
         self.run_work('Запуск обхода…', work, self.display_probe)
 
     def search(self):
+        if self.worker or self.help.worker:
+            return
+        self.recovery.intent('zapret', True)
         self.last_repair = time.monotonic()
-        self.run_work('Поиск рабочей стратегии…', lambda c, log: self.controller(log).search(c), self.display_probe)
+        self.run_work('Поиск рабочей стратегии…', lambda c, log: self.controller(log).search(c), self.display_probe,
+                      after=lambda: self.recovery.intent('zapret', False) if not self.engine.running() else None)
 
     def check(self, background):
         def result(p):
             self.display_probe(p)
-            self.failures = 0 if p.ok else self.failures + 1
-            if (not p.ok and self.engine.running() and self.settings.auto_repair
-                    and (not background or (self.failures >= 2
-                         and time.monotonic() - self.last_repair >= 600))):
-                self.failures = 0
-                self.search()
+            if background:
+                self.recovery.observe('zapret', p.ok and self.engine.running())
         self.run_work('Проверка Discord…', lambda c, log: discord_probe(c), result, quiet=background)
 
     def monitor_tick(self):
-        if not self.worker and self.engine.running() and not self.engine.service_open():
-            self.check(True)
+        self.recovery.background('zapret')
 
     def initial_actions(self):
-        if self.settings.auto_connect and self.settings.strategy:
+        if (self.settings.auto_connect and self.settings.strategy and not self.engine.running()
+                and not self.recovery.states['zapret'].pause_until):
             self.toggle()
         self.check_release(False)
 
@@ -793,6 +816,9 @@ class Window(QMainWindow):
             if QMessageBox.question(self, 'service.bat', 'Остановить текущий обход и открыть '
                                     'оригинальное меню service.bat?') != QMessageBox.StandardButton.Yes:
                 return
+        if self.worker or self.help.worker:
+            return
+        self.recovery.intent('zapret', False)
         self.run_work('Открываем service.bat…', lambda c, log: self.engine.open_service(self.store.current), cancellable=False)
 
     def quit_app(self):
@@ -807,9 +833,20 @@ class Window(QMainWindow):
         except Exception as e:
             self.on_error(str(e))
             return
+        self.recovery.stop()
         self.quitting = True
         self.tray.hide()
         QApplication.quit()
+
+    def nativeEvent(self, event_type, message):
+        import sys
+        if sys.platform == 'win32' and hasattr(self, 'recovery'):
+            import ctypes
+            from ctypes import wintypes
+            msg = wintypes.MSG.from_address(int(message))
+            if msg.message == 0x0218 and msg.wParam in (0x0007, 0x0012):
+                self.recovery.wake()
+        return super().nativeEvent(event_type, message)
 
     def closeEvent(self, event):
         if self.quitting:

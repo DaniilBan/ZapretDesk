@@ -10,6 +10,8 @@ from zapretdesk.core import (
     BundleStore, Settings, Controller, Probe, Cancelled, atomic_json,
     validate_bundle, safe_extract, find_bundle, strategies, discord_probe, download,
 )
+from zapretdesk.windows import Engine
+from zapretdesk.diagnostics import classify
 
 
 def bundle(root):
@@ -120,6 +122,38 @@ class StoreTests(unittest.TestCase):
 
 
 class ArchiveTests(unittest.TestCase):
+    def test_zapret2_archive_and_missing_module(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            release = bundle(root / 'release')
+            (release / 'bin/winws.exe').rename(release / 'bin/winws2.exe')
+            (release / 'lua').mkdir()
+            for name in ('blobs.lua', 'zapret-lib.lua', 'zapret-antidpi.lua'):
+                (release / 'lua' / name).write_text('fixture')
+            self.assertEqual(find_bundle(root), release)
+            (release / 'lua/zapret-lib.lua').unlink()
+            with self.assertRaisesRegex(ValueError, 'lua/zapret-lib.lua'):
+                find_bundle(root)
+
+    def test_missing_service_is_not_a_process_conflict(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = bundle(Path(t))
+            (root / 'service.bat').unlink()
+            with self.assertRaisesRegex(ValueError, 'service.bat') as error:
+                find_bundle(root)
+            self.assertEqual(classify(error.exception)[0], 'files')
+
+    def test_engine_recognizes_only_owned_zapret_processes(self):
+        engine = Engine()
+        with patch.object(engine, 'pids', return_value=[42]) as pids, \
+                patch('zapretdesk.windows.psutil.Process') as process:
+            for name in ('winws.exe', 'WINWS2.EXE', 'cmd.exe', 'other.exe'):
+                process.return_value.name.return_value = name
+                self.assertEqual(engine.running(), name in ('winws.exe', 'WINWS2.EXE'))
+            pids.return_value = []
+            process.return_value.name.return_value = 'winws2.exe'
+            self.assertFalse(engine.running())
+
     def test_windows_unsafe_names_rejected_before_any_extraction(self):
         bad_names = ['../escape', '/absolute', 'C:/windows/x', 'a\\..\\x',
                      'file:stream', 'NUL.txt', 'x./file', 'x /file']

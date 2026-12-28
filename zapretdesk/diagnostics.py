@@ -45,6 +45,8 @@ def redact(text, base=None):
 
 def classify(error):
     value = str(error).lower()
+    if 'неполный набор zapret' in value or 'несколько наборов zapret' in value or 'ядро zapret' in value:
+        return 'files', 'Проверьте набор zapret', 'В разделе «Установка» повторите установку или импортируйте папку с service.bat и general*.bat.'
     if 'порт' in value or 'address already' in value:
         return 'port', 'Выберите свободный порт', 'Откройте настройки TgWsProxy и сохраните другой порт, затем обновите подключение Telegram.'
     if any(word in value for word in ('другой', 'служба', 'экземпляр', 'service.bat')):
