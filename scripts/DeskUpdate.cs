@@ -29,11 +29,11 @@ internal static class DeskUpdate
         catch (Exception) { }
     }
 
-    static string Stage(string version, string digest)
+    static string Stage(string version, string digest, string role)
     {
         Check(Regex.IsMatch(version, @"\A[0-9]+\.[0-9]+\.[0-9]+\z"), "Invalid version");
         string file = "ZapretDesk-Setup-" + version + "-x64.exe";
-        string target = Path.Combine(stage, file);
+        string target = Path.Combine(stage, role + "-" + file);
         using (var source = File.OpenRead(Path.Combine(Cache, file)))
         using (var copy = new FileStream(target, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
         using (var hash = SHA256.Create())
@@ -128,8 +128,8 @@ internal static class DeskUpdate
                 Directory.CreateDirectory(folder);
                 stage = folder;
                 // Execute only copies checked against digests passed directly by the app.
-                string previous = Stage(args[2], args[3]);
-                string next = Stage(args[4], args[5]);
+                string previous = Stage(args[2], args[3], "rollback");
+                string next = Stage(args[4], args[5], "update");
                 ready.Set();
                 if (!commit.WaitOne(60000)) return 1;
                 accepted = true;

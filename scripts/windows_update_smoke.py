@@ -7,14 +7,14 @@ import shutil
 import subprocess
 import sys
 import time
-import uuid
+from unittest.mock import patch
 
 import psutil
-import win32event
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from zapretdesk import __version__
+from zapretdesk.restart import UpdateHandoff
 
 app = Path(sys.argv[1]).resolve() / 'ZapretDesk.exe'
 installer = Path(sys.argv[2]).resolve()
@@ -36,9 +36,6 @@ def processes():
 def exercise(expected, code):
     # The first run tests a real relaunch. In the second, the payload deliberately
     # disagrees with the target version: no ready signal and exactly one rollback.
-    token = uuid.uuid4().hex
-    prepared = win32event.CreateEvent(None, True, False, 'Local\\ZapretDesk.Prepared.' + token)
-    commit = win32event.CreateEvent(None, True, False, 'Local\\ZapretDesk.Commit.' + token)
     digest = hashlib.sha256(installer.read_bytes()).hexdigest()
     for version in (__version__, expected):
         shutil.copyfile(installer, cache / f'ZapretDesk-Setup-{version}-x64.exe')
@@ -46,13 +43,15 @@ def exercise(expected, code):
     try:
         time.sleep(3)
         assert parent.poll() is None
-        helper = subprocess.Popen([str(app.with_name(f'DeskUpdate-{__version__}.exe')),
-            str(parent.pid), token, __version__, digest, expected, digest, '0,0,1'])
-        assert win32event.WaitForSingleObject(prepared, 30000) == 0, 'Updater not ready'
-        win32event.SetEvent(commit)
+        records = {'previous': {'version': __version__, 'sha256': digest},
+                   'new': {'version': expected, 'sha256': digest}}
+        with patch.object(sys, 'executable', str(app)), patch.object(sys, '_MEIPASS', None, create=True), \
+                patch('os.getpid', return_value=parent.pid):
+            handoff = UpdateHandoff(records, '0,0,1')
+        handoff.confirm()
         parent.terminate()
         parent.wait(10)
-        result = helper.wait(180)
+        result = handoff.child.wait(180)
         assert result == code, (result, (cache / 'update.log').read_text())
         time.sleep(2)
         assert len(processes()) == 1, 'Expected one running instance after update'
