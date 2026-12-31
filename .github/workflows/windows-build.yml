@@ -2,7 +2,7 @@ name: Windows build and offline smoke
 on:
   workflow_dispatch:
   push:
-    paths: ['**.py', '**.bat', '**.iss', 'requirements-lock.txt', 'release-channel.json', '.github/workflows/windows-build.yml']
+    paths: ['**.py', '**.bat', '**.iss', 'scripts/**', 'requirements-lock.txt', 'release-channel.json', '.github/workflows/windows-build.yml']
 permissions:
   contents: read
 jobs:

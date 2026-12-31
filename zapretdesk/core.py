@@ -166,7 +166,7 @@ def latest_release():
             'url': f'https://github.com/{REPO}/releases/latest'}
 
 
-def download(asset, target: Path, cancel, log, repo=REPO):
+def download(asset, target: Path, cancel, log, repo=REPO, progress=None):
     url = asset['browser_download_url']
     parsed = urlparse(url)
     if (parsed.scheme != 'https' or parsed.netloc != 'github.com'
@@ -187,6 +187,8 @@ def download(asset, target: Path, cancel, log, repo=REPO):
                     raise ValueError('Архив больше 256 МБ.')
                 digest.update(chunk)
                 out.write(chunk)
+                if progress and asset.get('size'):
+                    progress(total, asset['size'])
     if asset.get('size') and total != asset['size']:
         raise ValueError('Размер архива не совпадает с данными GitHub.')
     expected = asset.get('digest')

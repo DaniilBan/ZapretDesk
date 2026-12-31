@@ -66,6 +66,52 @@ class UIRegression(unittest.TestCase):
             QTest.qWait(10)
         self.assertIsNone(panel.worker)
 
+    def test_update_resumes_only_active_tools_and_preserves_tab(self):
+        from zapretdesk.restart import snapshot, resume_window
+        self.w.program_tabs.setCurrentIndex(1)
+        self.engine.active = True
+        self.w.tg.opts['auto_connect'] = True
+        saved = snapshot(self.w)
+        self.engine.active = False
+        self.w.program_tabs.setCurrentIndex(0)
+        with patch.object(self.w, 'toggle') as zapret, patch.object(self.w.tg, 'toggle') as tg:
+            resume_window(self.w, saved, 'updated')
+            zapret.assert_called_once()
+            tg.assert_not_called()
+        self.assertEqual(self.w.program_tabs.currentIndex(), 1)
+
+    def test_update_rollback_keeps_remaining_pause(self):
+        from zapretdesk.restart import snapshot, resume_window
+        state = self.w.recovery.states['telegram']
+        state.pause(time.time(), 15)
+        end = int(state.pause_until)
+        saved = snapshot(self.w)
+        state.manual(False)
+        with patch.object(self.w.tg, 'toggle') as tg:
+            resume_window(self.w, saved, 'restored')
+            tg.assert_not_called()
+        self.assertEqual(state.pause_until, end)
+        self.assertTrue(state.wanted)
+        self.assertTrue(state.ready(end))
+
+    def test_cancel_app_update_does_not_stop_tools(self):
+        panel = self.w.help
+        panel.latest = {'version':'9.0.0'}
+        self.engine.active = self.w.tg.engine.active = True
+        def wait(release, cancel, log, progress):
+            progress(25)
+            cancel.wait(2)
+            checkpoint(cancel)
+        with patch.object(panel.updater, 'prepare', side_effect=wait), \
+                patch('sys.platform', 'win32'), patch('sys.frozen', True, create=True):
+            panel.install_update()
+            self.assertTrue(panel.worker)
+            panel.cancel()
+            self.wait_worker(panel)
+        self.assertTrue(self.engine.active and self.w.tg.engine.active)
+        self.assertFalse(self.w.quitting)
+        self.assertTrue(panel.install_btn.isEnabled())
+
     def test_navigation_does_not_change_processes(self):
         self.engine.active = True
         for module in range(2):

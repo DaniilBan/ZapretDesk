@@ -34,6 +34,8 @@ try {
     Install-Package $Installer 'reinstall'
     Run-Checked "$target\ZapretDesk.exe" "--self-test `"$Results\after-reinstall.json`""
     if (-not (Get-Content "$Results\after-reinstall.json" -Raw | ConvertFrom-Json).ok) { throw 'Reinstall self-test failed.' }
+    & "$PSScriptRoot\..\.venv\Scripts\python.exe" "$PSScriptRoot\windows_update_smoke.py" $target $Installer
+    if ($LASTEXITCODE -ne 0) { throw 'Update and rollback smoke failed.' }
 } finally {
     if (Test-Path "$target\unins000.exe") {
         Run-Checked "$target\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=`"$Results\uninstall.log`""

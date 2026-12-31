@@ -23,6 +23,10 @@ set "PYTHONUTF8=1"
 if errorlevel 1 goto failed
 "%ZAPRET_BUILD_PY%" -m PyInstaller --noconfirm --clean --windowed --onedir --uac-admin --name ZapretDesk --hidden-import win32timezone --icon "assets\app.ico" --add-data "assets:assets" --add-data "release-channel.json:." --add-data "LICENSE:." --add-data "PRIVACY.md:." --add-data "THIRD-PARTY-NOTICES.md:." --add-data "TELEGRAM.md:." --add-data "licenses:licenses" main.py
 if errorlevel 1 goto failed
+set "ZAPRET_CSC=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if not exist "%ZAPRET_CSC%" goto failed
+"%ZAPRET_CSC%" /nologo /target:winexe /platform:x64 /optimize+ /utf8output /codepage:65001 /reference:System.Windows.Forms.dll /out:dist\ZapretDesk\DeskUpdate.exe scripts\DeskUpdate.cs
+if errorlevel 1 goto failed
 echo Ready: dist\ZapretDesk\ZapretDesk.exe
 echo Keep the whole dist\ZapretDesk folder together. It no longer needs Python.
 if /I not "%~1"=="--no-pause" pause

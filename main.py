@@ -36,6 +36,11 @@ def main():
     from PySide6.QtCore import QLockFile
     from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon
     from zapretdesk.ui import Window, app_icon
+    from zapretdesk.restart import restart_args, acknowledge, resume_window
+    try:
+        restart = restart_args(sys.argv)
+    except ValueError:
+        raise SystemExit(2)
     # Give the Python-launched window its own taskbar identity.
     import ctypes
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('ZapretDesk.Desktop')
@@ -49,6 +54,8 @@ def main():
     lock = QLockFile(str(base / 'instance.lock'))
     lock.setStaleLockTime(0)
     if not lock.tryLock(0):
+        if restart:
+            raise SystemExit(2)
         QMessageBox.information(None, 'Zapret Desk', 'Приложение уже работает. '
                                 'Откройте его двойным щелчком по значку в трее.')
         return
@@ -70,11 +77,23 @@ def main():
     sys.excepthook = exception_hook
     engine = Engine()
     try:
-        window = Window(base, engine)
+        window = Window(base, engine, restarting=bool(restart))
         if '--tray' not in sys.argv or not QSystemTrayIcon.isSystemTrayAvailable():
             window.show()
         app.aboutToQuit.connect(engine.stop)
         app.aboutToQuit.connect(window.tg.engine.stop)
+        if restart:
+            from PySide6.QtCore import QTimer
+            token, outcome, state = restart
+            def ready():
+                try:
+                    acknowledge(token)
+                except Exception:
+                    logging.exception('Update handshake failed')
+                    app.exit(2)
+                    return
+                resume_window(window, state, outcome)
+            QTimer.singleShot(0, ready)
         app.exec()
     finally:
         try:

@@ -26,7 +26,6 @@ class HelpPanel(QWidget):
         self.findings = []
         self.diagnosed_at = None
         self.latest = None
-        self.prepared = None
         self.cached_records = []
         self.offered = ''
         try:
@@ -138,16 +137,16 @@ class HelpPanel(QWidget):
         row.toggled.connect(lambda value:self.host.product.set('check_app_updates',value))
         c.addWidget(row)
         self.controls.append(row)
-        self.check_update_btn = self.action(c,'Проверить обновление Zapret Desk',lambda:self.check_updates(True),True)
+        self.check_update_btn = self.action(c,'Проверить обновление Zapret Desk',lambda:self.check_updates(True))
         self.check_update_btn.setEnabled(bool(self.updater.repo))
         self.release_notes = QPlainTextEdit()
         self.release_notes.setReadOnly(True)
         self.release_notes.setMinimumHeight(130)
         self.release_notes.setPlaceholderText('Здесь появятся версия и список изменений.')
         c.addWidget(self.release_notes)
-        self.download_btn = self.action(c,'Скачать новую и текущую версии',self.download_update)
-        self.download_btn.setEnabled(False)
-        self.install_btn = self.action(c,'Установить обновление',self.install_update)
+        c.addWidget(label('Приложение закроется на время установки и откроется снова. '
+                          'Активные подключения будут запущены повторно.', 'muted', True))
+        self.install_btn = self.action(c,'Обновить и перезапустить',self.install_update,True)
         self.install_btn.setEnabled(False)
         c = card(p)
         c.addWidget(label('Возврат к предыдущей версии', 'metric'))
@@ -216,8 +215,10 @@ class HelpPanel(QWidget):
             return False
         self.activity.setText(title)
         for control in self.controls: control.setEnabled(False)
+        self.progress.setRange(0,0)
         self.progress.show(); self.cancel_btn.setVisible(cancellable); self.cancel_btn.setEnabled(True)
         self.worker = Worker(fn,self)
+        self.worker.progress.connect(self.show_progress)
         values = {}
         self.worker.message.connect(lambda text:self.activity.setText(redact(text,self.host.store.base)))
         self.worker.result.connect(lambda value:values.update(value=value))
@@ -234,8 +235,7 @@ class HelpPanel(QWidget):
             for control in self.controls:control.setEnabled(True)
             self.check_update_btn.setEnabled(bool(self.updater.repo))
             self.support_btn.setEnabled(bool(self.updater.repo))
-            self.download_btn.setEnabled(bool(self.latest and version_tuple(self.latest['version']) > version_tuple(__version__)))
-            self.install_btn.setEnabled(self.prepared is not None)
+            self.install_btn.setEnabled(bool(self.latest and version_tuple(self.latest['version']) > version_tuple(__version__)))
             self.rollback_btn.setEnabled(bool(self.cached_records))
             if 'value' in values:
                 self.activity.setText('Готово')
@@ -300,19 +300,16 @@ class HelpPanel(QWidget):
             self.latest=release
             newer=version_tuple(release['version'])>version_tuple(__version__)
             self.release_notes.setPlainText('Версия '+release['version']+'\n\n'+release['notes'])
-            self.download_btn.setEnabled(newer)
+            self.install_btn.setEnabled(newer)
             self.activity.setText('Доступна новая версия '+release['version'] if newer else 'Установлена актуальная версия.')
             if newer and self.offered!=release['version']:
                 self.offered=release['version']
                 self.host.tray.showMessage('Обновление Zapret Desk',release['version']+' — откройте «Помощь → Обновления».')
         self.run('Проверяем обновления Zapret Desk…',lambda c,l:self.updater.release(c),done,quiet=not manual)
 
-    def download_update(self):
-        if not self.latest:return
-        def done(result):
-            self.prepared=result['new'];self.install_btn.setEnabled(True)
-            self.activity.setText('Новая и текущая версии проверены. Можно установить обновление.')
-        self.run('Подготавливаем обновление…',lambda c,l:self.updater.prepare(self.latest,c,l),done)
+    def show_progress(self, percent):
+        self.progress.setRange(0,100)
+        self.progress.setValue(percent)
 
     def load_cached(self):
         def done(records):
@@ -327,7 +324,41 @@ class HelpPanel(QWidget):
         if 0<=i<len(self.cached_records):self.launch_installer(self.cached_records[i])
 
     def install_update(self):
-        if self.prepared:self.launch_installer(self.prepared)
+        if self.busy() or not self.latest or version_tuple(self.latest['version']) <= version_tuple(__version__):
+            return
+        if sys.platform != 'win32' or not getattr(sys,'frozen',False):
+            QMessageBox.information(self,'Обновление','Для исходников обновите папку проекта вручную.')
+            return
+        if self.host.engine.service_open():
+            QMessageBox.information(self,'Обновление','Сначала закройте окно service.bat.')
+            return
+        from .restart import snapshot, UpdateHandoff
+        from .core import checkpoint
+        release = self.latest
+        def prepare(cancel, log):
+            records = self.updater.prepare(release, cancel, log, self.worker.progress.emit)
+            checkpoint(cancel)
+            log('Сохраняем настройки перед перезапуском…')
+            self.updater.backup_settings()
+            checkpoint(cancel)
+            return records
+        def handoff(records):
+            state = snapshot(self.host)
+            def start(cancel, log):
+                helper = UpdateHandoff(records, state)
+                log('Закрываем подключения перед установкой…')
+                self.host.engine.stop()
+                self.host.tg.engine.stop()
+                helper.confirm()
+                return True
+            def close(_):
+                self.host.recovery.stop()
+                self.host.quitting = True
+                self.host.hide()
+                self.host.tray.hide()
+                QApplication.quit()
+            self.run('Подготавливаем перезапуск…', start, close, cancellable=False)
+        self.run('Подготавливаем обновление…',prepare,handoff)
 
     def launch_installer(self,record):
         if self.busy():return

@@ -1,6 +1,6 @@
 ﻿; Compile after Build-EXE.bat with Inno Setup 6.3+ or 7.
 #define AppName "Zapret Desk"
-#define AppVersion "1.6.2"
+#define AppVersion "1.6.3"
 #define AppExe "ZapretDesk.exe"
 
 [Setup]
@@ -36,7 +36,9 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "dist\ZapretDesk\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; A running helper must not be overwritten on upgrade or rollback.
+Source: "dist\ZapretDesk\DeskUpdate.exe"; DestDir: "{app}"; DestName: "DeskUpdate-{#AppVersion}.exe"; Flags: onlyifdoesntexist
+Source: "dist\ZapretDesk\*"; Excludes: "DeskUpdate.exe"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "TELEGRAM.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion

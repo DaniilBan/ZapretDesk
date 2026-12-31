@@ -114,7 +114,7 @@ class AppUpdater:
                 continue
         return sorted(result, key=lambda r: version_tuple(r['version']), reverse=True)
 
-    def fetch(self, release, cancel, log):
+    def fetch(self, release, cancel, log, progress=None):
         # Validate again at the download boundary, including when passed by UI.
         release = release_from_json({'tag_name':release['tag'], 'assets':[release['asset']],
                                      'body':release['notes']}, self.repo)
@@ -129,7 +129,7 @@ class AppUpdater:
         with tempfile.TemporaryDirectory(dir=self.cache, prefix='download-') as temp:
             target = Path(temp)/'setup.exe'
             log('Скачиваем Zapret Desk ' + release['version'] + '…')
-            download(release['asset'], target, cancel, log, repo=self.repo)
+            download(release['asset'], target, cancel, log, repo=self.repo, progress=progress)
             checkpoint(cancel)
             # Digest checked by download(); own verification guards future changes.
             with target.open('rb') as stream:
@@ -145,13 +145,24 @@ class AppUpdater:
             atomic_json(final.with_suffix('.json'), record)
         return record
 
-    def prepare(self, release, cancel, log):
-        # Require the currently installed release as a rollback route.
-        current = next((r for r in self.cached() if r['version'] == __version__), None)
-        if current is None:
-            log('Сохраняем установщик текущей версии для возврата…')
-            current = self.fetch(self.release(cancel, __version__), cancel, log)
-        new = self.fetch(release, cancel, log)
+    def prepare(self, release, cancel, log, progress=None):
+        # A local cache manifest is not a trusted source for the rollback digest.
+        log('Проверяем предыдущую версию для возврата…')
+        previous = self.release(cancel, __version__)
+        if version_tuple(release['version']) <= version_tuple(__version__):
+            raise ValueError('Нужна более новая версия Zapret Desk.')
+        total = previous['asset']['size'] + release['asset']['size']
+        offset = 0
+        def report(done, size):
+            if progress:
+                progress(min(100, (offset + done) * 100 // total))
+        current = self.fetch(previous, cancel, log, report)
+        checkpoint(cancel)
+        offset = previous['asset']['size']
+        report(0, total)
+        new = self.fetch(release, cancel, log, report)
+        checkpoint(cancel)
+        report(release['asset']['size'], total)
         return {'new':new, 'previous':current}
 
     def backup_settings(self):

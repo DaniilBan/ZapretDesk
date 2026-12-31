@@ -114,6 +114,7 @@ def app_icon():
 
 class Worker(QThread):
     message = Signal(str)
+    progress = Signal(int)
     result = Signal(object)
     error = Signal(str)
     cancelled = Signal()
@@ -134,7 +135,7 @@ class Worker(QThread):
 
 
 class Window(QMainWindow):
-    def __init__(self, base, engine, preview=False):
+    def __init__(self, base, engine, preview=False, restarting=False):
         super().__init__()
         self.preview = preview
         from .product import ProductSettings
@@ -227,7 +228,7 @@ class Window(QMainWindow):
         self.build_footer(shell_layout)
         self._active_seen = False
         from .telegram_ui import TgPanel
-        self.tg = TgPanel(base,preview,defer_initial=not self.product.data["onboarding_completed"])
+        self.tg = TgPanel(base,preview,defer_initial=restarting or not self.product.data["onboarding_completed"])
         self.workspace.addWidget(self.tg)
         from .help_ui import HelpPanel
         self.help = HelpPanel(self)
@@ -247,7 +248,7 @@ class Window(QMainWindow):
         self.updates = QTimer(self)
         self.updates.timeout.connect(lambda: self.check_release(False))
         self.updates.start(6 * 60 * 60 * 1000)
-        if not preview:
+        if not preview and not restarting:
             if self.product.data['onboarding_completed']:
                 QTimer.singleShot(5000, self.initial_actions)
                 QTimer.singleShot(20000, lambda:self.help.check_updates(False))
