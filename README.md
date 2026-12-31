@@ -2,8 +2,8 @@
   <img src="assets/app.png" width="82" alt="">
   <h1>Zapret Desk</h1>
   <p>Управление <strong>zapret</strong> для Discord и YouTube и <strong>TgWsProxy</strong> для Telegram в одном окне.</p>
-  <a href="https://github.com/DaniilBan/ZapretDesk/releases/download/v1.6.2/ZapretDesk-Setup-1.6.2-x64.exe"><img src="assets/download.svg" width="370" alt="Скачать Zapret Desk 1.6.2 для Windows 10 и 11 x64 (.exe)"></a>
-  <p><a href="https://github.com/DaniilBan/ZapretDesk/releases/download/v1.6.2/ZapretDesk-Setup-1.6.2-x64.exe"><strong>Скачать установщик 1.6.2 (.exe)</strong></a> &nbsp;·&nbsp; <a href="https://github.com/DaniilBan/ZapretDesk/releases/latest">Последний релиз</a> &nbsp;·&nbsp; <a href="https://github.com/DaniilBan/ZapretDesk/releases/download/v1.6.2/SHA256SUMS.txt">SHA-256</a></p>
+  <a href="https://github.com/DaniilBan/ZapretDesk/releases/download/v1.6.3/ZapretDesk-Setup-1.6.3-x64.exe"><img src="assets/download.svg" width="370" alt="Скачать Zapret Desk 1.6.3 для Windows 10 и 11 x64 (.exe)"></a>
+  <p><a href="https://github.com/DaniilBan/ZapretDesk/releases/download/v1.6.3/ZapretDesk-Setup-1.6.3-x64.exe"><strong>Скачать установщик 1.6.3 (.exe)</strong></a> &nbsp;·&nbsp; <a href="https://github.com/DaniilBan/ZapretDesk/releases/latest">Последний релиз</a> &nbsp;·&nbsp; <a href="https://github.com/DaniilBan/ZapretDesk/releases/download/v1.6.3/SHA256SUMS.txt">SHA-256</a></p>
 </div>
 
 **Для установки нужен только один EXE.** Python и архивы Source code не нужны. При первом запуске выбери, какие инструменты скачать. Для установки и работы с драйвером нужны права администратора. Установщик не подписан: Windows может показать «Неизвестный издатель».
@@ -22,20 +22,22 @@
 
 Оба инструмента можно использовать одновременно. Переключение вкладок не останавливает соединение.
 
-## Что нового в 1.6.2
+## Обновление в один клик
 
-- **Поддержка zapret 2.0.0.** Исправлена ошибка «В архиве не найден единственный полный набор zapret». Старые наборы 1.x тоже работают.
-- **Пауза из трея** на 5, 15 или 30 минут для каждого инструмента отдельно.
-- **Восстановление связи** после сна и повторных сетевых сбоев. Приложение сначала проверяет соединение, затем при необходимости перезапускает выбранную стратегию или профиль.
+Открой **Помощь → Обновления → Проверить обновление Zapret Desk**. Если доступна новая версия, нажми **Обновить и перезапустить**. Пока файлы скачиваются, можно отменить операцию. Затем приложение ненадолго закроется и откроется само.
 
-[История изменений](CHANGELOG.md) · [Все версии](https://github.com/DaniilBan/ZapretDesk/releases)
+- Запустятся только те инструменты, которые работали до обновления. Паузы продолжатся до прежнего срока.
+- Установщики проверяются по SHA-256. Если новая версия не сможет открыть окно, программа попробует вернуть предыдущую.
+- **Переход с 1.6.2 и более ранних версий** ещё проходит через мастер установки. Новый способ работает из установленной версии 1.6.3 и выше.
+
+[Посмотреть экран обновления](screenshots/updates.png) · [История изменений](CHANGELOG.md) · [Все версии](https://github.com/DaniilBan/ZapretDesk/releases)
 
 ## Частые вопросы
 
 <details>
 <summary><strong>Как обновиться с предыдущей версии?</strong></summary>
 
-Открой **Помощь → Обновления → Проверить обновление Zapret Desk**. Можно также закрыть приложение через трей и установить новый EXE поверх старой версии. Настройки сохранятся. Сами инструменты обновляются отдельно в разделе **Установка** на соответствующей вкладке.
+Для ручного обновления закрой приложение через трей и установи новый EXE поверх старой версии. Настройки сохранятся. Сами инструменты обновляются отдельно в разделе **Установка** на соответствующей вкладке.
 
 </details>
 
