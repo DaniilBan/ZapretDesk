@@ -16,6 +16,7 @@ from .core import atomic_json
 from .telegram import (TgEngine, TgStore, TgController, TgProbe, TG_EXE, PORTABLE,
     PROFILES, tg_release, tg_probe, proxy_link, profile_name)
 from .ui import Worker
+from .backup_ui import BackupCard
 from .design import label, button, card, ConnectionHero, SettingRow, log_line, log_toolbar, sanitize
 
 
@@ -151,7 +152,7 @@ class TgPanel(QWidget):
         self.version = label('Не установлен','status')
         c.addWidget(self.version)
         c.addWidget(label('Обновляется файл приложения. Порт, Secret и настройки сохраняются. '
-                          'Предыдущая версия остаётся в резервной копии.', 'muted',True))
+                          'Сохраняются две последние резервные копии.', 'muted',True))
         self.action(c,'Проверить обновление / установить',lambda: self.check_update(True),True)
         self.available = label('Автопроверка: при запуске и каждые 6 часов.','muted',True)
         c.addWidget(self.available)
@@ -211,6 +212,8 @@ class TgPanel(QWidget):
                           'Для дополнительных параметров используйте «Настройки» в собственном '
                           'значке TgWsProxy в трее. Автозапуск включайте только в Zapret Desk.',
                           'muted',True))
+        self.backup_card = BackupCard(self, 'TgWsProxy', self.run)
+        p.addWidget(self.backup_card)
         p.addStretch()
         self.loaded_config = False
 
@@ -329,6 +332,7 @@ class TgPanel(QWidget):
             self.progress.hide()
             self.loaded_config = False
             self.refresh()
+            self.backup_card.refresh()
             if network_work and not isinstance(holder.get("value"), TgProbe):
                 self.reset_probe()
             if result and 'value' in holder:
@@ -483,7 +487,7 @@ class TgPanel(QWidget):
         release = self.pending
         if QMessageBox.question(self,'Установка TgWsProxy',
             f'Установить {release["tag"]} из Flowseal/tg-ws-proxy?\n'
-            'Текущая версия будет сохранена. Настройки и Secret останутся прежними.') != QMessageBox.StandardButton.Yes:
+            'Настройки и Secret сохранятся. Останутся две последние резервные копии.') != QMessageBox.StandardButton.Yes:
             return
         def done(_):
             self.pending = None
@@ -496,13 +500,11 @@ class TgPanel(QWidget):
             self.run('Импортируем EXE TgWsProxy…',lambda c,l:self.controller(l).install(c,source=Path(path)))
 
     def rollback(self):
-        backups = sorted([p for p in self.store.backups.iterdir() if (p/TG_EXE).is_file()],reverse=True)
-        if not backups:
-            QMessageBox.information(self,'Откат','Резервных копий пока нет.')
+        source = self.backup_card.latest()
+        if not source:
             return
-        source = backups[0]
         if QMessageBox.question(self,'Откат TgWsProxy',f'Восстановить версию из {source.name}? '
-            'Текущие параметры подключения сохранятся.') != QMessageBox.StandardButton.Yes:
+            'Параметры подключения сохранятся. Останутся две последние резервные копии.') != QMessageBox.StandardButton.Yes:
             return
         def work(cancel,log):
             with tempfile.TemporaryDirectory(prefix='stage-',dir=self.store.base) as temp:

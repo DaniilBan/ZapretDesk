@@ -30,6 +30,55 @@ class StoreTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.store = BundleStore(self.root / 'data')
 
+    def test_backup_rotation_handles_old_names_and_only_removes_owned_copies(self):
+        manual = bundle(self.store.backups / 'manual')
+        foreign = self.store.backups / '20240101-120000-ffffffff'
+        foreign.mkdir()
+        oldest = bundle(self.store.backups / '20240101-120000-aaaaaaaa')
+        old = bundle(self.store.backups / '20240202-120000-bbbbbbbb')
+        fresh = bundle(self.store.backups / '20240202-120000-123456-11111111')
+        self.store.history.rotate(Mock())
+        self.assertFalse(oldest.exists())
+        copies, size = self.store.history.usage()
+        self.assertEqual(copies, (fresh, old))
+        self.assertEqual(size, 2 * 8 * len(b'fixture'))
+        self.assertEqual(self.store.history.clear(copies), 2)
+        self.assertTrue(manual.exists() and foreign.exists())
+
+    def test_cleanup_refuses_pending_recovery_and_stale_confirmation(self):
+        copy = bundle(self.store.history.destination())
+        confirmed = self.store.history.snapshots()
+        atomic_json(self.store.journal, {'backup':copy.name})
+        with self.assertRaises(OSError):
+            self.store.history.clear(confirmed)
+        self.store.journal.unlink()
+        other = bundle(self.store.history.destination())
+        with self.assertRaises(ValueError):
+            self.store.history.clear(confirmed)
+        self.assertTrue(copy.exists() and other.exists())
+
+    def test_locked_backup_does_not_break_install(self):
+        copies = [bundle(self.store.history.destination()) for _ in range(3)]
+        log = Mock()
+        with patch('zapretdesk.backups.shutil.rmtree', side_effect=PermissionError('locked')):
+            self.store.history.rotate(log)
+        log.assert_called_once()
+        self.assertTrue(all(path.exists() for path in copies))
+
+    def test_linked_backup_is_neither_counted_nor_deleted(self):
+        target = bundle(self.store.current)
+        copy = bundle(self.store.history.destination())
+        try:
+            self.store.history.destination().symlink_to(target, target_is_directory=True)
+            (copy/'linked').symlink_to(target, target_is_directory=True)
+        except OSError:
+            self.skipTest('Host does not allow symlinks')
+        copies, size = self.store.history.usage()
+        self.assertEqual(copies, (copy,))
+        self.assertEqual(size, 8 * len(b'fixture'))
+        self.store.history.clear(copies)
+        validate_bundle(target)
+
     def test_install_and_backup_are_whole_folders(self):
         old = bundle(self.store.current)
         (old / 'my-settings.txt').write_text('old')

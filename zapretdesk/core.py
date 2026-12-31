@@ -10,7 +10,6 @@ import stat
 import tempfile
 import threading
 import time
-import uuid
 import zipfile
 from dataclasses import dataclass, asdict
 from pathlib import Path, PurePosixPath
@@ -18,6 +17,7 @@ from urllib.parse import urlparse
 
 import requests
 import websocket
+from .backups import BackupHistory
 
 REPO = 'Flowseal/zapret-discord-youtube'
 ENGINE_NAMES = ('winws.exe', 'winws2.exe')
@@ -202,6 +202,7 @@ def download(asset, target: Path, cancel, log, repo=REPO, progress=None):
 
 class BundleStore:
     validate = staticmethod(validate_bundle)
+    backup_marker = 'service.bat'
     def __init__(self, base: Path):
         self.base = base
         self.current = base / 'bundle'
@@ -209,6 +210,7 @@ class BundleStore:
         self.journal = base / 'install-pending.json'
         self.base.mkdir(parents=True, exist_ok=True)
         self.backups.mkdir(exist_ok=True)
+        self.history = BackupHistory(self.backups, self.journal, self.backup_marker)
         self.recover()
 
     def recover(self):
@@ -229,10 +231,9 @@ class BundleStore:
 
     def commit(self, prepared: Path):
         self.validate(prepared)
-        name = time.strftime('%Y%m%d-%H%M%S-') + uuid.uuid4().hex[:8]
-        backup = self.backups / name
+        backup = self.history.destination()
         had_old = self.current.exists()
-        atomic_json(self.journal, {'backup': name})
+        atomic_json(self.journal, {'backup': backup.name})
         try:
             if had_old:
                 self.current.rename(backup)
@@ -246,6 +247,14 @@ class BundleStore:
             if self.current.exists() or not had_old:
                 self.journal.unlink(missing_ok=True)
         return backup if had_old else None
+
+    def restore_failed_start(self, backup: Path, prepared: Path):
+        # Return the rejected build to staging, not to the list of rollback targets.
+        self.validate(backup)
+        atomic_json(self.journal, {'backup': backup.name})
+        self.current.rename(prepared)
+        backup.rename(self.current)
+        self.journal.unlink()
 
     def prepare_release(self, release, asset, cancel, log):
         temp = Path(tempfile.mkdtemp(prefix='stage-', dir=self.base))

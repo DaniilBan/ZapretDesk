@@ -118,7 +118,21 @@ class TelegramControllerTests(unittest.TestCase):
         self.assertFalse(self.engine.active)
         self.assertEqual(self.store.config(),self.original)
 
+    def test_rotates_after_success_and_preserves_live_config(self):
+        ctl=TgController(self.store,self.engine,lambda s:None)
+        for i in range(5):
+            atomic_json(self.store.current/'.zapretdesk.json',{'tag':str(i)})
+            ctl.replace(exe(self.store.base/'stage'),threading.Event())
+        tags=[json.loads((p/'.zapretdesk.json').read_text())['tag'] for p in self.store.history.snapshots()]
+        self.assertEqual(tags,['4','3'])
+        self.store.history.clear(self.store.history.snapshots())
+        self.assertEqual(self.store.config()['secret'],self.original['secret'])
+        self.assertTrue(self.engine.active)
+
     def test_new_binary_launch_failure_rolls_back(self):
+        for _ in range(3):
+            exe(self.store.history.destination())
+        copies=self.store.history.snapshots()
         prepared=exe(self.store.base/'stage')
         atomic_json(self.store.current/'.zapretdesk.json',{'tag':'old'})
         atomic_json(prepared/'.zapretdesk.json',{'tag':'new'})
@@ -132,6 +146,7 @@ class TelegramControllerTests(unittest.TestCase):
         ctl=TgController(self.store,self.engine,lambda s:None)
         with self.assertRaises(RuntimeError):ctl.replace(prepared,threading.Event())
         self.assertEqual(self.store.version(),'old')
+        self.assertEqual(self.store.history.snapshots(),copies)
         self.assertTrue(self.engine.active)
 
 

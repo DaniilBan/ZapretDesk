@@ -71,6 +71,7 @@ def tg_release():
 
 class TgStore(BundleStore):
     validate = staticmethod(validate_tg)
+    backup_marker = TG_EXE
 
     @property
     def config_path(self):
@@ -350,11 +351,12 @@ class TgController:
         except Exception:
             self.engine.stop()
             if backup:
-                self.store.commit(backup)
+                self.store.restore_failed_start(backup, prepared)
             if active and self.store.current.exists():
                 self.engine.start(self.store.current, threading.Event())
             raise
         self.log('TgWsProxy установлен. Настройки и Secret сохранены.')
+        self.store.history.rotate(self.log)
 
     def search(self, cancel, dc=2):
         if not self.online(cancel):

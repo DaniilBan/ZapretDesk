@@ -1,6 +1,6 @@
 ﻿; Compile after Build-EXE.bat with Inno Setup 6.3+ or 7.
 #define AppName "Zapret Desk"
-#define AppVersion "1.6.3"
+#define AppVersion "1.6.4"
 #define AppExe "ZapretDesk.exe"
 
 [Setup]

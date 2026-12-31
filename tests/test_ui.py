@@ -66,6 +66,34 @@ class UIRegression(unittest.TestCase):
             QTest.qWait(10)
         self.assertIsNone(panel.worker)
 
+    def test_manual_cleanup_is_confirmed_and_scoped_to_each_tool(self):
+        self.engine.active = self.w.tg.engine.active = True
+        panels = (self.w, self.w.tg)
+        for panel in panels:
+            copy = panel.store.history.destination()
+            copy.mkdir()
+            (copy / panel.store.backup_marker).write_bytes(b'x' * 2048)
+        self.w.navigate(2)
+        for i, panel in enumerate(panels):
+            panel.preview = False
+            self.w.program_tabs.setCurrentIndex(i)
+            card = panel.backup_card
+            deadline = time.monotonic() + 3
+            while not card.clear.isEnabled() and time.monotonic() < deadline:
+                QTest.qWait(10)
+            self.assertIn('2,0 КБ', card.summary.text())
+            with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.No):
+                card.clear.click()
+            self.assertIsNone(panel.worker)
+            self.assertEqual(len(panel.store.history.snapshots()), 1)
+            with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+                card.clear.click()
+            self.wait_worker(panel)
+            self.assertFalse(panel.store.history.snapshots())
+            self.assertTrue(panel.engine.running() and panel.store.current.is_dir())
+            if not i:
+                self.assertEqual(len(self.w.tg.store.history.snapshots()), 1)
+
     def test_update_resumes_only_active_tools_and_preserves_tab(self):
         from zapretdesk.restart import snapshot, resume_window
         self.w.program_tabs.setCurrentIndex(1)

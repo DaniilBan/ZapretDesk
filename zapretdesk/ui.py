@@ -22,6 +22,7 @@ from .core import (Settings, BundleStore, Controller, Probe, Cancelled, atomic_j
 
 from .design import (STYLE, COLORS, label, button, card, icon, ConnectionHero,
                      SettingRow, log_line, log_toolbar, sanitize)
+from .backup_ui import BackupCard
 
 
 class SlidingTabBar(QTabBar):
@@ -347,7 +348,7 @@ class Window(QMainWindow):
         c.addWidget(label('FLOWSEAL / ZAPRET-DISCORD-YOUTUBE', 'eyebrow'))
         self.version_label = label('', 'status')
         c.addWidget(self.version_label)
-        c.addWidget(label('При замене прежняя папка целиком сохраняется в резервной копии.\n'
+        c.addWidget(label('При замене сохраняются две последние резервные копии.\n'
                           'Новый набор устанавливается целиком, без смешивания файлов.', 'muted', True))
         self.install_btn = button('Проверить обновление / установить', lambda: self.check_release(True), True)
         c.addWidget(self.install_btn)
@@ -392,6 +393,8 @@ class Window(QMainWindow):
             cb.toggled.connect(lambda value, k=key: self.change_setting(k, value))
             c.addWidget(cb)
             self.controls.append(cb)
+        self.backup_card = BackupCard(self, 'zapret', self.run_work)
+        p.addWidget(self.backup_card)
         c2 = card(p)
         c2.addWidget(label('Полезно знать', 'metric'))
         c2.addWidget(label('Закрытие окна сворачивает приложение в трей. «Выход» в меню трея '
@@ -598,6 +601,7 @@ class Window(QMainWindow):
             self.progress.hide()
             self.refresh_bundle()
             self.refresh_state()
+            self.backup_card.refresh()
             if network_work and not isinstance(holder.get("value"), Probe):
                 self.reset_probe()
             worker.deleteLater()
@@ -736,6 +740,7 @@ class Window(QMainWindow):
         text = (f'Установить zapret {release["tag"]}?\n\nИсточник: {release["url"]}\n'
                 f'Архив: {asset["name"]}\n\nПапка будет заменена целиком. '
                 'Прежняя версия и ваши списки останутся в резервной копии. '
+                'Сохраняются только две последние копии. '
                 'После замены работающий обход будет запущен снова.')
         if QMessageBox.question(self, 'Установка набора', text) != QMessageBox.StandardButton.Yes:
             return
@@ -772,18 +777,19 @@ class Window(QMainWindow):
             except Exception:
                 # A valid archive can still contain binaries that fail on this Windows.
                 if backup:
-                    self.store.commit(backup)
+                    self.store.restore_failed_start(backup, prepared)
                     self.settings.strategy = old_strategy
                     self.engine.start(self.store.current, old_strategy, threading.Event())
                     log('Новая версия не запустилась. Выполнен откат.')
                 raise
+        self.store.history.rotate(log)
 
     def import_folder(self):
         path = QFileDialog.getExistingDirectory(self, 'Папка с service.bat и general*.bat')
         if not path:
             return
         if QMessageBox.question(self, 'Импорт папки', 'Скопировать этот набор в приложение? '
-                                'Текущий набор будет сохранён в резервной копии.') != QMessageBox.StandardButton.Yes:
+                                'Сохраняются только две последние резервные копии.') != QMessageBox.StandardButton.Yes:
             return
         def work(cancel, log):
             self.engine.assert_exclusive()
@@ -795,13 +801,11 @@ class Window(QMainWindow):
         self.run_work('Импорт набора…', work)
 
     def rollback(self):
-        backups = sorted([x for x in self.store.backups.iterdir() if x.is_dir()], reverse=True)
-        if not backups:
-            QMessageBox.information(self, 'Откат', 'Резервных копий пока нет.')
+        source = self.backup_card.latest()
+        if not source:
             return
-        source = backups[0]
         if QMessageBox.question(self, 'Откат', f'Восстановить набор {source.name}? '
-                                'Текущая версия также будет сохранена.') != QMessageBox.StandardButton.Yes:
+                                'Текущая версия войдёт в две последние копии. Более старые копии удалятся.') != QMessageBox.StandardButton.Yes:
             return
         def work(cancel, log):
             self.engine.assert_exclusive()
