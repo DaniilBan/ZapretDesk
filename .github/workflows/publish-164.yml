@@ -1,0 +1,50 @@
+name: Publish Zapret Desk 1.6.4
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-164.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'DaniilBan/ZapretDesk' && startsWith(github.event.head_commit.message, 'Release v1.6.4:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: '52960140857'
+      TESTED: 'f428d76078b50cb0c822e62f450edb8e2c1ce8a9'
+    steps:
+      - name: Require a successful Windows run for the tested commit
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" |
+            jq -e --arg sha "$TESTED" '.conclusion == "success" and .head_sha == $sha and .head_branch == "main" and .path == ".github/workflows/windows-build.yml"'
+          gh run download "$BUILD_RUN" --repo "$GITHUB_REPOSITORY" -n windows-build-and-qa
+      - name: Verify the tested installer and publish
+        working-directory: installer-output
+        run: |
+          set -euo pipefail
+          test -s ZapretDesk-Setup-1.6.4-x64.exe
+          grep -Ex '[0-9a-f]{64}  ZapretDesk-Setup-1\.6\.4-x64\.exe' <(tr -d '\r' < SHA256SUMS.txt)
+          sha256sum --check SHA256SUMS.txt
+          cat > notes.md <<'NOTES'
+          **[Скачать Zapret Desk 1.6.4 для Windows 10 / 11 x64 (.exe)](https://github.com/DaniilBan/ZapretDesk/releases/download/v1.6.4/ZapretDesk-Setup-1.6.4-x64.exe)**
+
+          **Если установлена 1.6.3:** открой «Помощь → Обновления → Проверить обновление Zapret Desk», затем нажми «Обновить и перезапустить». Для более ранних версий установи EXE поверх текущей версии.
+
+          ### Резервные копии zapret и TgWsProxy
+          - После успешного обновления, импорта или отката остаются две последние копии выбранного инструмента. У zapret и TgWsProxy отдельные лимиты.
+          - В настройках каждого инструмента видны количество и общий размер копий. Кнопка «Очистить резервные копии» удаляет их все после подтверждения. Текущая версия, её настройки и копии другого инструмента сохраняются.
+          - Если новая версия не запускается, она не становится кандидатом для следующего отката.
+
+          **Если редактировал списки или BAT-файлы:** сохрани нужные старые файлы отдельно перед следующей заменой zapret. Лимит распространяется и на копии из прежних версий Desk. Простое открытие приложения их не удаляет.
+
+          Для первой установки достаточно файла EXE. Запусти Desk и установи нужный инструмент на вкладке «Установка». Установщик не подписан.
+
+          [Инструкция](https://github.com/DaniilBan/ZapretDesk#readme) · [Сообщить об ошибке](https://github.com/DaniilBan/ZapretDesk/issues)
+          NOTES
+          gh release create v1.6.4 ZapretDesk-Setup-1.6.4-x64.exe SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$TESTED" --latest --notes-file notes.md \
+            --title "Zapret Desk 1.6.4 · Управление резервными копиями"
