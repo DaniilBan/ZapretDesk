@@ -2,8 +2,8 @@
   <img src="assets/app.png" width="82" alt="">
   <h1>Zapret Desk</h1>
   <p>Управление <strong>zapret</strong> для Discord и YouTube и <strong>TgWsProxy</strong> для Telegram в одном окне.</p>
-  <a href="https://github.com/DaniilBan/ZapretDesk/releases/download/v1.6.3/ZapretDesk-Setup-1.6.3-x64.exe"><img src="assets/download.svg" width="370" alt="Скачать Zapret Desk 1.6.3 для Windows 10 и 11 x64 (.exe)"></a>
-  <p><a href="https://github.com/DaniilBan/ZapretDesk/releases/download/v1.6.3/ZapretDesk-Setup-1.6.3-x64.exe"><strong>Скачать установщик 1.6.3 (.exe)</strong></a> &nbsp;·&nbsp; <a href="https://github.com/DaniilBan/ZapretDesk/releases/latest">Последний релиз</a> &nbsp;·&nbsp; <a href="https://github.com/DaniilBan/ZapretDesk/releases/download/v1.6.3/SHA256SUMS.txt">SHA-256</a></p>
+  <a href="https://github.com/DaniilBan/ZapretDesk/releases/download/v1.6.4/ZapretDesk-Setup-1.6.4-x64.exe"><img src="assets/download.svg" width="370" alt="Скачать Zapret Desk 1.6.4 для Windows 10 и 11 x64 (.exe)"></a>
+  <p><a href="https://github.com/DaniilBan/ZapretDesk/releases/download/v1.6.4/ZapretDesk-Setup-1.6.4-x64.exe"><strong>Скачать установщик 1.6.4 (.exe)</strong></a> &nbsp;·&nbsp; <a href="https://github.com/DaniilBan/ZapretDesk/releases/latest">Последний релиз</a> &nbsp;·&nbsp; <a href="https://github.com/DaniilBan/ZapretDesk/releases/download/v1.6.4/SHA256SUMS.txt">SHA-256</a></p>
 </div>
 
 **Для установки нужен только один EXE.** Python и архивы Source code не нужны. При первом запуске выбери, какие инструменты скачать. Для установки и работы с драйвером нужны права администратора. Установщик не подписан: Windows может показать «Неизвестный издатель».
@@ -31,6 +31,12 @@
 - **Переход с 1.6.2 и более ранних версий** ещё проходит через мастер установки. Новый способ работает из установленной версии 1.6.3 и выше.
 
 [Посмотреть экран обновления](screenshots/updates.png) · [История изменений](CHANGELOG.md) · [Все версии](https://github.com/DaniilBan/ZapretDesk/releases)
+
+## Резервные копии
+
+Выбери **zapret** или **TgWsProxy** и открой **Настройки → Резервные копии**. Там видны количество и размер копий. Кнопка очистки удаляет все копии выбранного инструмента после подтверждения.
+
+После успешной замены инструмента Desk оставляет **две последние копии** каждого модуля отдельно. Если нужно сохранить старые списки или BAT-файлы zapret, скопируй их в другую папку до замены. Обновление самого Desk не удаляет эти копии.
 
 ## Частые вопросы
 
